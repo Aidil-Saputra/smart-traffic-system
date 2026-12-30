@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Traffic System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon">ST</span><div><b>SMART TRAFFIC</b><small>Computer Vision Monitoring</small></div></div>
+    <span class="status"><i></i> Sistem Deteksi</span>
+  </header>
+  <main class="container">
+    <section class="hero">
+      <div class="eyebrow">YOLOv8 OBJECT DETECTION</div>
+      <h1>Smart Traffic System</h1>
+      <p>Sistem deteksi objek lalu lintas untuk mengenali helm, motor, dan pengendara sepeda motor melalui gambar atau video.</p>
+    </section>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}{% for message in messages %}<div class="alert">{{ message }}</div>{% endfor %}{% endif %}
+    {% endwith %}
+
+    <section class="layout">
+      <div class="panel upload-panel">
+        <div class="panel-heading"><div><span class="eyebrow">MULAI DETEKSI</span><h2>Unggah media</h2></div><span class="number">01</span></div>
+        <div class="model-state {% if model_ready %}ready{% else %}missing{% endif %}">
+          <span class="state-dot"></span>
+          {% if model_ready %}Model best.pt terdeteksi dan siap digunakan{% else %}Model best.pt belum ditemukan{% endif %}
+        </div>
+        <form method="POST" enctype="multipart/form-data">
+          <label class="dropzone" for="file">
+            <div class="upload-icon">↑</div>
+            <b>Pilih gambar atau video</b>
+            <span>JPG, PNG, WEBP, MP4, AVI, MOV, MKV</span>
+            <em id="filename">Klik untuk memilih file</em>
+          </label>
+          <input id="file" name="file" type="file" accept="image/*,video/mp4,video/avi,video/quicktime,video/x-matroska" required>
+          <button class="submit" type="submit">Jalankan Deteksi <span>→</span></button>
+        </form>
+        <div class="classes">
+          <span class="eyebrow">KELAS MODEL</span>
+          <div class="class-chip"><i class="helmet"></i> Helm</div>
+          <div class="class-chip"><i class="motor"></i> Motor</div>
+          <div class="class-chip"><i class="rider"></i> Pengendara motorcycle rider</div>
+        </div>
+        <p class="note">Catatan: model saat ini memiliki tiga kelas sesuai hasil training. Model belum memiliki kelas khusus “tidak memakai helm”.</p>
+      </div>
+
+      <div class="panel result-panel">
+        <div class="panel-heading"><div><span class="eyebrow">OUTPUT ANALISIS</span><h2>Hasil deteksi</h2></div><span class="number">02</span></div>
+        {% if result %}
+          <div class="result-meta"><span>File: {{ result.source }}</span><span class="success-label">Selesai diproses</span></div>
+          {% if result.kind == 'image' %}
+            <img class="preview" src="{{ result.media_url }}" alt="Hasil deteksi">
+          {% else %}
+            <video class="preview" controls><source src="{{ result.media_url }}" type="video/mp4"></video>
+            <p class="note">Video diproses sebanyak {{ result.frames }} frame. Total di bawah adalah jumlah deteksi pada seluruh frame, bukan jumlah kendaraan unik.</p>
+          {% endif %}
+          <div class="summary">
+            <div class="total"><small>Total deteksi</small><strong>{{ result.total }}</strong></div>
+            {% for name in ['helm', 'motor', 'pengendara motorcycle rider'] %}
+              <div class="metric"><span>{{ name }}</span><b>{{ result.counts.get(name, 0) }}</b></div>
+            {% endfor %}
+          </div>
+          <a class="download" href="{{ result.media_url }}" download>Unduh hasil deteksi ↓</a>
+        {% else %}
+          <div class="empty">
+            <div class="empty-art"><span>▧</span><i></i><i></i><i></i></div>
+            <b>Belum ada hasil analisis</b>
+            <p>Unggah gambar atau video pada panel sebelah kiri untuk memulai proses deteksi objek.</p>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+    <footer>SMART TRAFFIC SYSTEM <span>•</span> YOLOv8</footer>
+  </main>
+  <script>
+    document.getElementById('file').addEventListener('change', function () {
+      document.getElementById('filename').textContent =
+        this.files.length ? this.files[0].name : 'Klik untuk memilih file';
+    });
+  </script>
+</body>
+</html>
